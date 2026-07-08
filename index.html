@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Financeiro Residencial</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        h1, h2, h3 { text-align: center; color: #2c3e50; margin-top: 0; }
+        h2 { font-size: 1.3rem; margin-top: 25px; border-bottom: 2px solid #f0f2f5; padding-bottom: 8px; }
+        
+        /* Estilos do Dashboard */
+        .dashboard {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+        }
+        .dashboard h1 { color: white; font-size: 1.5rem; margin-bottom: 15px; }
+        
+        .resumo {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .resumo div { text-align: center; flex: 1; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 6px; }
+        .resumo h4 { margin: 0 0 5px 0; font-size: 0.8rem; color: #bdc3c7; text-transform: uppercase; }
+        .resumo p { margin: 0; font-size: 1rem; font-weight: bold; }
+        
+        .saldo-positivo { color: #2ecc71 !important; }
+        .saldo-negativo { color: #e74c3c !important; }
+
+        /* Configuração do Limite e Barra de Progresso */
+        .config-limite {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.05);
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        .config-limite input { width: 100px; padding: 5px; font-size: 14px; text-align: center; color: #333; }
+        
+        .barra-progresso-container {
+            background: #7f8c8d;
+            border-radius: 10px;
+            height: 20px;
+            width: 100%;
+            overflow: hidden;
+            position: relative;
+        }
+        .barra-progresso {
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s, background-color 0.4s;
+        }
+        .texto-barra {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            line-height: 20px;
+            color: white;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        /* Formulário e Lista */
+        form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; }
+        input, select, button { padding: 12px; font-size: 16px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; }
+        input:focus, select:focus { border-color: #3498db; outline: none; }
+        
+        button { background-color: #3498db; color: white; border: none; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        button:hover { background-color: #2980b9; }
+        
+        ul { list-style: none; padding: 0; margin: 0; }
+        li {
+            padding: 12px;
+            border-bottom: 1px solid #f0f2f5;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .info-transacao { display: flex; flex-direction: column; }
+        .categoria-tag { font-size: 0.75rem; color: #7f8c8d; background: #e2e8f0; padding: 2px 6px; border-radius: 4px; width: fit-content; margin-top: 4px; }
+        .valores-acoes { display: flex; align-items: center; gap: 12px; }
+        .btn-apagar { padding: 4px 8px; background-color: #e74c3c; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-apagar:hover { background-color: #c0392b; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="dashboard">
+        <h1>Dashboard Financeiro</h1>
+        
+        <div class="resumo">
+            <div>
+                <h4>Entradas</h4>
+                <p id="total-entradas" style="color: #2ecc71;">R$ 0,00</p>
+            </div>
+            <div>
+                <h4>Saídas</h4>
+                <p id="total-saidas" style="color: #e74c3c;">R$ 0,00</p>
+            </div>
+            <div>
+                <h4>Saldo Atual</h4>
+                <p id="saldo-atual">R$ 0,00</p>
+            </div>
+        </div>
+
+        <div class="config-limite">
+            <span>Definir Limite de Gastos:</span>
+            <input type="number" id="limite-mensal" value="1000" step="50">
+        </div>
+
+        <h4 style="margin: 0 0 5px 0; font-size: 0.8rem; color: #bdc3c7; text-transform: uppercase;">Uso do Orçamento</h4>
+        <div class="barra-progresso-container">
+            <div id="texto-barra" class="texto-barra">0% do limite utilizado</div>
+            <div id="barra-progresso" class="barra-progresso"></div>
+        </div>
+    </div>
+    
+    <h2>Adicionar Nova Transação</h2>
+    <form id="form-transacao">
+        <input type="text" id="descricao" placeholder="Ex: Salário, Supermercado, Luz" required>
+        <input type="number" id="valor" placeholder="Valor em R$ (Ex: 150.50)" step="0.01" required>
+        
+        <select id="tipo">
+            <option value="saida">Saída (Gasto)</option>
+            <option value="entrada">Entrada (Ganho)</option>
+        </select>
+
+        <select id="categoria">
+            <option value="Alimentação">Alimentação</option>
+            <option value="Transporte">Transporte</option>
+            <option value="Lazer">Lazer / Viagens</option>
+            <option value="Contas">Contas / Habitação</option>
+            <option value="Salário">Salário / Renda</option>
+            <option value="Outros">Outros</option>
+        </select>
+        
+        <button type="submit">Salvar no Histórico</button>
+    </form>
+
+    <h2>Histórico de Movimentações</h2>
+    <ul id="lista-transacoes"></ul>
+</div>
+
+<script>
+    // 1. Carrega dados ou inicia vazio
+    let transacoes = JSON.parse(localStorage.getItem('dashboard_financas')) || [];
+    let limiteMensal = parseFloat(localStorage.getItem('limite_mensal')) || 1000;
+
+    // 2. Elementos HTML
+    const form = document.getElementById('form-transacao');
+    const descInput = document.getElementById('descricao');
+    const valorInput = document.getElementById('valor');
+    const tipoSelect = document.getElementById('tipo');
+    const categoriaSelect = document.getElementById('categoria');
+    const limiteInput = document.getElementById('limite-mensal');
+    
+    const lista = document.getElementById('lista-transacoes');
+    const totalEntradasEl = document.getElementById('total-entradas');
+    const totalSaidasEl = document.getElementById('total-saidas');
+    const saldoAtualEl = document.getElementById('saldo-atual');
+    const barraProgresso = document.getElementById('barra-progresso');
+    const textoBarra = document.getElementById('texto-barra');
+
+    // Define o valor inicial do input de limite na tela
+    limiteInput.value = limiteMensal;
+
+    function formatarMoeda(valor) {
+        return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    // 3. Atualiza o Dashboard (Totais e Barra de Progresso)
+    function atualizarDashboard() {
+        let entradas = 0;
+        let saidas = 0;
+
+        transacoes.forEach(t => {
+            if (t.tipo === 'entrada') {
+                entradas += t.valor;
+            } else {
+                saidas += t.valor;
+            }
+        });
+
+        const saldo = entradas - saidas;
+
+        totalEntradasEl.innerText = formatarMoeda(entradas);
+        totalSaidasEl.innerText = formatarMoeda(saidas);
+        saldoAtualEl.innerText = formatarMoeda(saldo);
+
+        // Cor do texto do Saldo
+        if (saldo >= 0) {
+            saldoAtualEl.className = 'saldo-positivo';
+        } else {
+            saldoAtualEl.className = 'saldo-negativo';
+        }
+
+        // Lógica da Barra de Progresso baseada nas Saídas (Gastos)
+        let porcentagemUso = (saidas / limiteMensal) * 100;
+        if (limiteMensal <= 0) porcentagemUso = 0; // Evita erros se o limite for zero
+        
+        // Limita a barra visual em 100% mas mantém o texto real
+        const larguraBarra = Math.min(porcentagemUso, 100);
+        barraProgresso.style.width = `${larguraBarra}%`;
+        textoBarra.innerText = `${porcentagemUso.toFixed(0)}% do limite utilizado (${formatarMoeda(saidas)} de ${formatarMoeda(limiteMensal)})`;
+
+        // Altera a cor da barra dinamicamente
+        if (porcentagemUso < 70) {
+            barraProgresso.style.backgroundColor = '#2ecc71'; // Verde
+        } else if (porcentagemUso >= 70 && porcentagemUso <= 100) {
+            barraProgresso.style.backgroundColor = '#f1c40f'; // Amarelo (Atenção)
+        } else {
+            barraProgresso.style.backgroundColor = '#e74c3c'; // Vermelho (Ultrapassou)
+        }
+    }
+
+    // 4. Renderiza a lista na tela
+    function renderizarLista() {
+        lista.innerHTML = ''; 
+
+        transacoes.forEach((t, index) => {
+            const li = document.createElement('li');
+            const sinal = t.tipo === 'entrada' ? '+' : '-';
+            const corSinal = t.tipo === 'entrada' ? '#2ecc71' : '#e74c3c';
+            
+            li.innerHTML = `
+                <div class="info-transacao">
+                    <strong>${t.descricao}</strong>
+                    <span class="categoria-tag">${t.categoria}</span>
+                </div>
+                <div class="valores-acoes">
+                    <span style="color: ${corSinal}; font-weight: bold;">${sinal} ${formatarMoeda(t.valor)}</span>
+                    <button class="btn-apagar" onclick="apagarTransacao(${index})">Excluir</button>
+                </div>
+            `;
+            lista.appendChild(li);
+        });
+    }
+
+    function salvarDados() {
+        localStorage.setItem('dashboard_financas', JSON.stringify(transacoes));
+        localStorage.setItem('limite_mensal', limiteMensal);
+    }
+
+    window.apagarTransacao = function(index) {
+        transacoes.splice(index, 1);
+        salvarDados();
+        renderizarLista();
+        atualizarDashboard();
+    }
+
+    // Ouvinte para quando mudar o limite de gastos na tela
+    limiteInput.addEventListener('input', function() {
+        limiteMensal = parseFloat(limiteInput.value) || 0;
+        salvarDados();
+        atualizarDashboard();
+    });
+
+    // Evento de envio do formulário normal
+    form.addEventListener('submit', function(evento) {
+        evento.preventDefault(); 
+
+        const novaTransacao = {
+            descricao: descInput.value,
+            valor: parseFloat(valorInput.value),
+            tipo: tipoSelect.value,
+            categoria: categoriaSelect.value
+        };
+
+        transacoes.push(novaTransacao);
+
+        salvarDados();
+        renderizarLista();
+        atualizarDashboard();
+
+        descInput.value = '';
+        valorInput.value = '';
+    });
+
+    // Inicialização
+    renderizarLista();
+    atualizarDashboard();
+</script>
+
+</body>
+</html>
